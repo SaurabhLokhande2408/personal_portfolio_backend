@@ -34,7 +34,9 @@ if ENV_PATH.exists():
     load_dotenv(ENV_PATH)
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-DEFAULT_RATE_LIMIT_DB = BASE_DIR / "rate_limits.db"
+DEFAULT_RATE_LIMIT_DB = (
+    Path("/tmp/rate_limits.db") if os.getenv("VERCEL") else BASE_DIR / "rate_limits.db"
+)
 _RATE_LOCK = threading.Lock()
 
 
@@ -310,6 +312,16 @@ def _dispatch_smtp_email(payload: ContactRequest, settings: dict) -> None:
             server.ehlo()
             server.login(settings["username"], settings["password"])
             server.send_message(message)
+
+
+@app.get("/")
+def root_status() -> dict:
+    return {
+        "status": "ok",
+        "service": "KAIZEN Portfolio Contact API",
+        "health": "/api/health",
+        "contact": "/api/contact",
+    }
 
 
 @app.get("/api/health")
